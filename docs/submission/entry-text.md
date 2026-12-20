@@ -1,43 +1,51 @@
 # Entry text — ready for the owner to choose and submit
 
-Source draft: `docs/build-pack/07-demo-and-submission/writeup-draft.md`. Counts verified below. The owner records, uploads, posts and submits (HUMAN-9, HUMAN-10). Nothing here is submitted by an agent.
+Source draft: `docs/build-pack/07-demo-and-submission/writeup-draft.md`. Counts verified below with `node` (string length). The owner records, uploads, posts and submits (HUMAN-9, HUMAN-10). Nothing here is submitted by an agent.
+
+Entries close 20 December 2026, 11:59 PM PT. Form fields: name, one line on what it does, track (Application), repo or package link, demo video of about one minute (YouTube or Loom), live link optional.
 
 ## Title options (max 80 characters)
 
-| # | Title | Characters |
-|---|---|---:|
-| T1 | Life OS | 7 |
-| T2 | Life OS: check a deal against the plans you protect | 51 |
-| T3 | Life OS: repair or replace without breaking the trip budget | 59 |
-| T4 | Life OS: no chat box, screens built from the state of your case | 63 |
+| #   | Title                                                     | Characters |
+| --- | --------------------------------------------------------- | ---------: |
+| T1  | Life OS                                                   |          7 |
+| T2  | Life OS: decide with your own numbers, on your own device |         57 |
+| T3  | Life OS: one sentence in, a saved decision out            |         46 |
+| T4  | Life OS: a conversation that opens live decision cards    |         54 |
 
 ## One-line options (30 to 400 characters)
 
-| # | One line | Characters |
-|---|---|---:|
-| L1 | Life OS checks a deal against the plans you have protected. When the washing machine breaks before a trip, it shows what repair or replacement does to your budget, gives three separate opinions, and follows up on the choice you make. | 233 |
-| L2 | A decision app with no chat box. OpenUI composes each screen from the state of your case, code computes the money, Monid supplies public prices, and every outside call is listed on a Receipt. | 191 |
-| L3 | Repair or replace a broken appliance without breaking a trip budget: live prices, a slider that recalculates with no model call, three separate opinions, a saved decision and a price watch. | 189 |
+| #   | One line                                                                                                                                                                                                                                                                                                                      | Characters |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------: |
+| L1  | Describe a decision in one sentence and Life OS opens a case: OpenUI cards for your budget, the plans you protect and three opinions computed in code, then a sealed Decide card only you can save. Every outside call gets a Receipt, the vault stays encrypted on your device, and it runs on a local model through Ollama. |        317 |
+| L2  | A conversation that opens cards, not paragraphs. A model writes each card as an OpenUI program, code checks it and fills in every figure, and the decision saves only from a sealed card you press. Encrypted vault on your device; works with a local model.                                                                 |        253 |
+| L3  | Repair or replace a broken washing machine without breaking the trip budget: type one sentence, see what each option does to your protected plans, read three opinions computed in code, and save the decision yourself. Windows, macOS and Android.                                                                          |        244 |
 
-## Repo link
+## Recommendation
 
-https://github.com/gnanam1990/life-os — currently private. It becomes public only after the owner confirms what stays in it (HUMAN-1): `docs/build-pack/` holds the owner's private build plan.
+**T2 + L1.** T2 is the landing page's own headline, so the entry, the page and the README say the same thing. L1 names every step a judge will see in the video (sentence, case, cards, sealed Decide card, Receipt) and the two things that make it different (encrypted on the device, local model), and every claim in it has a row below.
 
-## Honesty — claims checked against docs/PROVEN.md on 2026-12-19
+## Links
 
-What L1/L2/L3 claim, line by line:
+- Repo: https://github.com/gnanam1990/life-os (public)
+- Live link (optional field): https://gnanam1990.github.io/life-os/ — the landing page, with downloads for Windows, macOS and Android. It is not a hosted copy of the app.
+- Release: https://github.com/gnanam1990/life-os/releases/tag/v0.1.0
 
-| Claim | PROVEN row | State |
-|---|---|---|
-| Screens composed by OpenUI from case state | Screen pipeline sends no amounts; packages/openui-lib + packages/model in repo | confirmed as wired; live generation blocked on HUMAN-5 (owner model endpoint+key) |
-| Code computes the money; slider arithmetic in page | M10 component tests; engine tests 100% branch coverage | confirmed |
-| Monid supplies public prices | Lookup broker wired; NOT_SET_UP without key (e2e T06) | confirmed as wired; a live Monid call is NOT yet proven — needs owner key + spend cap (HUMAN-5 side / M02) |
-| Every outside call on a Receipt | Receipt view answers (e2e T10); receipts persist into the vault repo | confirmed |
-| Three opinions, each can abstain | opinions tests; advisor/challenger/mirror computed in code in the pipeline | confirmed |
-| Saved price watch survives restart | M13 watch persistence tests | confirmed |
+## Honesty — claims checked against docs/PROVEN.md and docs/RELEASE.md on 2026-12-20
 
-Reword before submitting: any sentence that says "live prices" or implies a real Monid run must stay only if the video shows the real call (HUMAN-10); otherwise use "public prices through Monid with a cost cap".
+| Claim                                                       | Evidence                                                                                                                                                  | State                                                                                        |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| OpenUI cards generated from the case                        | PROVEN "Generated boards on real cases": `gemma4:e4b` 35/36 valid over three runs on 12 cases of 6 kinds, through the app's ModelClient and validator     | confirmed on the local route (Windows, RTX 4080 Laptop, Ollama)                              |
+| Runs on a local model through Ollama                        | PROVEN "Local route on Ollama" (5/5 valid programs, median 2.6 s) and "Read a message on Ollama"                                                          | confirmed                                                                                    |
+| Code computes every figure; the model sends and writes none | PROVEN "Screen pipeline sends no amounts" (e2e T08 + unit test); validator rejects any amount                                                             | confirmed                                                                                    |
+| Three opinions computed in code                             | opinions tests; validator rejects a stance that differs from code                                                                                         | confirmed                                                                                    |
+| Sealed Decide card only you can save                        | Decide is a fixed screen; `apps/web/src/features/first-case/__tests__/first-case.test.tsx` asserts its tree contains no generated Renderer                | confirmed                                                                                    |
+| Every outside call gets a Receipt                           | e2e receipt view journey; receipts persist into the vault                                                                                                 | confirmed                                                                                    |
+| Vault encrypted on the device                               | PROVEN "Wrong key rejects the database", vault review rows (encryptionAtRest=pass), iOS simulator vault has no plaintext header                           | confirmed                                                                                    |
+| Windows, macOS and Android builds                           | PROVEN "Windows NSIS installer"; RELEASE.md checks: Windows install/run/uninstall, macOS `.dmg` launches and opens a vault, APK passes `apksigner verify` | confirmed as built and checked; APK not run on a real phone; all three unsigned or dev-key   |
+| Public prices through Monid                                 | lookup broker wired, NOT_SET_UP without a key (e2e T06)                                                                                                   | NOT a live run — no Monid key was used. Do not claim it, and do not tick "Best Use of Monid" |
+| Hosted model endpoint                                       | PROVEN "Live model screen generation" (HUMAN-5)                                                                                                           | not confirmed — only the local route is measured                                             |
 
-## One-line recommendation
+None of T1–T4 or L1–L3 mentions Monid. Keep it that way unless a real Monid call is shown in the video (HUMAN-10).
 
-L2 is the safest honest line: everything in it has a PROVEN row except the live Monid run, which the video itself must supply.
+Note: the PROVEN row "M20 Android build" (no SDK, 2026-12-19) predates the release; the APK build and its checks are recorded in `docs/RELEASE.md`.
