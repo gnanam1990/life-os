@@ -84,6 +84,9 @@ describe('case opened without a workspace', () => {
     const list = ws.data as { id: string; name: string; template: string }[];
     expect(list).toHaveLength(1);
     expect(list[0]?.name).toBe('Home assets and repair');
+    // QA 0.1.0: the default workspace starts on the Local route, so text goes only to a model on
+    // this device (the reader runs when one is set up; without one, unclear text gets choices).
+    expect((list[0] as { modelRoute?: string }).modelRoute).toBe('local');
     const got = await call(core, 'GET', `/v1/cases/${a}`);
     expect((got.data as { workspaceName: string }).workspaceName).toBe('Home assets and repair');
   });
@@ -320,5 +323,28 @@ describe('the local owner approves', () => {
     const id = (prepared.data as { action: { id: string } }).action.id;
     const res = await call(core, 'POST', `/v1/actions/${id}/approve`, { approverId: 'owner', expectedRevision: 1 });
     expect(res.success).toBe(true);
+  });
+});
+
+// QA 0.1.0 (PRD US-13): the Receipt lists every outside call, but a board generation wrote no
+// row: only the message reader, drafts and lookups did.
+describe('board generation calls are on the Receipt', () => {
+  it('writes one receipt row per model call the generator reports, ok or failed', async () => {
+    const calls = [
+      { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', fieldsSent: ['model', 'messages.content'], notSent: ['amounts', 'names'], latencyMs: 4100, status: 'failed' as const },
+      { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', fieldsSent: ['model', 'messages.content'], notSent: ['amounts', 'names'], latencyMs: 3900, status: 'ok' as const },
+    ];
+    const core = await freshCore({
+      screenGenerator: { generate: async () => ({ fallback: true as const, reason: 'invalid_twice' as const, calls }) },
+    });
+    await call(core, 'PATCH', '/v1/settings', { APP_MARKET: 'IN', APP_CURRENCY: 'INR' });
+    const id = await openCase(core);
+    const screened = await call(core, 'POST', `/v1/cases/${id}/screen`, { group: 'core' });
+    expect(screened.error).toBeNull();
+    expect(screened.data).toEqual({ fallback: true, reason: 'invalid_twice' });
+    const receipts = (await call(core, 'GET', '/v1/receipts')).data as { caseId: string | null; purpose?: string; provider: string; status: string; latencyMs: number }[];
+    const board = receipts.filter((r) => r.purpose === 'screen');
+    expect(board.map((r) => r.status).sort()).toEqual(['failed', 'ok']);
+    expect(board.every((r) => r.caseId === id && r.provider === 'local_model')).toBe(true);
   });
 });
