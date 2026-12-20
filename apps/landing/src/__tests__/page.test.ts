@@ -104,6 +104,11 @@ describe('Get Life OS', () => {
     expect(answer).toContain('macOS says it cannot verify the app');
     expect(answer).toContain('Open Anyway');
     expect(answer).toContain('Privacy and Security');
+    // Once the .dmg is in the release, the answer must not say the Mac app is still to come.
+    if (downloads.platforms.macos.bytes !== null) {
+      expect(answer).toContain(`the Mac app in ${downloads.version}`);
+      expect(answer).not.toContain('that follows');
+    }
   });
 
   it('sends the web card to the run-from-source section', () => {
