@@ -22,6 +22,7 @@ Built for Burn the Chat (OpenUI Buildathon), Application track.
 - [Local models](#local-models)
 - [Privacy and local-first](#privacy-and-local-first)
 - [Download and install](#download-and-install)
+- [Invoice reading](#invoice-reading)
 - [Build from source](#build-from-source)
 - [Status](#status)
 - [License and notices](#license-and-notices)
@@ -191,7 +192,7 @@ In the screen check, no program contained an invented amount.
 The three GGUF files are on the public release [`models-v1`](https://github.com/gnanam1990/life-os/releases/tag/models-v1). GitHub allows 2 GB per asset, so each file is split into two parts (`.part00`, `.part01`); joined in order they are the original file. `SHA256SUMS` lists both parts and each whole file, and the release carries a `NOTICE` and the Qwen3.5-4B Apache-2.0 licence. `tools/local-model/ollama/task/manifest.json` holds the addresses, sizes, sha256 values, chat template and parameters (thinking off, `num_ctx` 8192, temperature 0), and every setup path reads it.
 
 - **Desktop app, one click.** When Ollama answers at 127.0.0.1:11434 and a model is missing, a card offers **Set up the local models**, naming the size (8.4 GB) and the source. The same card is under Settings, Connections. Nothing downloads until you click. It checks free disk space, downloads both parts (a stopped download resumes with an HTTP Range request), checks each part and the joined file against the manifest, adds the file to Ollama and creates the model, then deletes the parts. Each download is logged in the app's data folder and listed in Connections. If Ollama is not running, the card says so and links to its download page. (Code: `apps/desktop/src/model-setup/`.)
-- **Scripts.** `tools/local-model/setup-models.ps1` (Windows) and `setup-models.sh` (macOS, Linux; needs `ollama`, `curl` and `node`) download with `curl -C -`, check, join and create the same three models. (The desktop setup code and `setup-models.sh` are being synced into this repository from the development repository.) A model whose file cannot be fetched or does not match falls back to the untrained `gemma4:e4b` (reader) or `gemma4:12b` (screen, drafts).
+- **Scripts.** `tools/local-model/setup-models.ps1` (Windows) and `setup-models.sh` (macOS, Linux; needs `ollama`, `curl` and `node`) download with `curl -C -`, check, join and create the same three models. A model whose file cannot be fetched or does not match falls back to the untrained `gemma4:e4b` (reader) or `gemma4:12b` (screen, drafts).
 
 ### How the app picks a model
 
@@ -226,6 +227,19 @@ Every file, with `SHA256SUMS`, is on the [v0.1.0 release page](https://github.co
 - **Android:** not on Google Play. Open the `.apk` on the phone and allow your browser or file manager to install apps when Android asks.
 - **iPhone:** not a download yet. The iPhone app has run only in Apple's simulator.
 - **Local models:** install [Ollama](https://ollama.com/download), start it, then use the setup card in the desktop app or the scripts above.
+
+## Invoice reading
+
+The desktop app starts the invoice reader (`workers/ocr`, Python) by itself on 127.0.0.1:8791 and restarts it if it stops. The reader's code ships with the app; its Python environment is made once on your machine. Until it is, an invoice upload says it is not set up and you type the figures instead.
+
+On Windows, with Python 3.12 installed (`py -3.12` works), run once, then restart Life OS:
+
+```powershell
+py -3.12 -m venv "$env:APPDATA\Life OS\ocr-worker\.venv"
+& "$env:APPDATA\Life OS\ocr-worker\.venv\Scripts\pip" install -r "<install folder>\resources\ocr\requirements.txt"
+```
+
+On macOS or Linux use `python3.12 -m venv` and `.venv/bin/pip` with the app's `resources/ocr/requirements.txt`. From a source checkout, the reader also uses `workers/ocr/.venv` (the `pnpm dev` setup). The app's log names the exact paths when the environment is missing.
 
 ## Build from source
 
