@@ -7,16 +7,22 @@ process.env['DO_NOT_TRACK'] = '1';
 
 import { app, BrowserWindow, ipcMain, Notification, Tray, Menu, safeStorage, shell, type WebContents } from 'electron';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { planOcrWorker, superviseOcrWorker } from './ocr-worker.js';
 import { composeDesktop } from './compose.js';
 import { desktopModelConfig, ollamaAnswers } from './model-config.js';
 import { coreRequestFromIpc } from './ipc-request.js';
+import { modelSetupController } from './model-setup/controller.js';
+import type { SetupProgress } from './model-setup/setup.js';
 import { BackgroundTrigger, buildNotificationPayload, windowOptions } from '@lifeos/platform-desktop/electron';
 import { EncryptedFileSecretStore, PosixAutostart, secretStoreFor, type SecretStore } from '@lifeos/platform-desktop/node';
 import { dressMacWindow, macTrayIcon, nameMacApp, setupMacApp } from './mac.js';
 
 const AUTOSTART_LABEL = 'ai.lifeos.app';
 const IS_MAC = process.platform === 'darwin';
+const PROGRESS_INTERVAL_MS = 250;
 
 function showNotification(payload: { title: string; body: string }, onClick: () => void): void {
   const notification = new Notification({ title: payload.title, body: payload.body });
@@ -127,9 +133,28 @@ function main(): void {
     openWindow();
   };
 
+  // The invoice reader runs beside the app on 127.0.0.1:8791 with a token made for this run,
+  // set before the app is composed so the OCR client carries the same token.
+  const ocrPlan = planOcrWorker({
+    env: process.env,
+    platform: process.platform,
+    resourcesPath: app.isPackaged ? process.resourcesPath : null,
+    appPath: app.getAppPath(),
+    userData: app.getPath('userData'),
+    exists: existsSync,
+  });
+  if (ocrPlan.kind === 'ready') {
+    const token = randomBytes(32).toString('hex');
+    process.env['LIFEOS_OCR_TOKEN'] = token;
+    const reader = superviseOcrWorker(ocrPlan, { spawn, token, env: process.env, log: (line) => process.stderr.write(`${line}\n`) });
+    app.on('will-quit', () => reader.stop());
+  } else {
+    process.stderr.write(`[ocr] ${ocrPlan.fix}\n`);
+  }
+
   let composed: ReturnType<typeof composeDesktop> | null = null;
   // Local first: ask once whether Ollama answers on this device before the app is composed.
-  const ollama = ollamaAnswers();
+  let ollama = ollamaAnswers();
   const compose = async (): Promise<ReturnType<typeof composeDesktop>> => {
     const answers = await ollama;
     composed ??= composeDesktop(join(app.getPath('userData'), 'lifeos'), keyStore(), desktopModelConfig(process.env, answers));
@@ -147,6 +172,36 @@ function main(): void {
     } catch {
       return { ok: false, error: 'MAIN_PROCESS_ERROR' };
     }
+  });
+
+  // Local models: the setup card asks for the status and, on the owner's click only, runs the
+  // setup (download from the release, check, create in Ollama). Progress goes to every window.
+  let lastProgress = 0;
+  const sendProgress = (progress: SetupProgress): void => {
+    const now = Date.now();
+    if (now - lastProgress < PROGRESS_INTERVAL_MS && progress.done !== 0 && progress.done !== progress.total) return;
+    lastProgress = now;
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send('lifeos:models-progress', progress);
+  };
+  const models = modelSetupController({ dataDir: join(app.getPath('userData'), 'lifeos'), fetch: (url, init) => fetch(url, init), onProgress: sendProgress });
+  ipcMain.handle('lifeos:models-status', async () => {
+    try {
+      return { ok: true, value: await models.status() };
+    } catch {
+      return { ok: false, error: 'MAIN_PROCESS_ERROR' };
+    }
+  });
+  ipcMain.handle('lifeos:models-setup', async () => {
+    const result = await models.start();
+    // Ollama answered the setup, so the new models are used at once. An app composed before
+    // Ollama was running is composed again on the next request.
+    if (result.ok && !(await ollama)) {
+      ollama = Promise.resolve(true);
+      const old = composed;
+      composed = null;
+      await old?.dispose().catch(() => undefined);
+    }
+    return result;
   });
 
   // Thread event streams (Transport.subscribe on desktop): the page opens a stream with an id it
