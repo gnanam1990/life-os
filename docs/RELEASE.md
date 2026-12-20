@@ -8,13 +8,13 @@ The landing page's download buttons read the same facts from `apps/landing/src/d
 
 ## Assets
 
-All three were rebuilt from public `main` at e8c7210 on 20 December 2026, after the QA fixes.
+All three were rebuilt from public `main` at 79796a4 on 20 December 2026, after the QA and acceptance-run fixes.
 
 | Platform | Asset | Size | SHA-256 | Signing |
 | --- | --- | --- | --- | --- |
-| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,660,303 bytes (110.3 MB) | `0fd2d491df0c8743fd9533b25db3efd1037034e219b557e83554d3098f12b8f2` | not code-signed |
-| Android 8+ | `life-os-0.1.0-android.apk` | 64,833,589 bytes (61.8 MB) | `d1270ee895e87062bc8313e85f127734491593027c4c225e4489d6198e80c37d` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
-| macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | 130,341,249 bytes (124.3 MB) | `6ba83fdea523fb668bf0c453f042567cd5e0f06bd7e4f7295482401bf384a120` | ad-hoc signed (hardened runtime), no Developer ID, not notarized |
+| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,910,129 bytes (110.5 MB) | `86a4b3839df372063781917a45f1f674f9713c54ecd6fc1f69141db63061d13c` | not code-signed |
+| Android 8+ | `life-os-0.1.0-android.apk` | 64,833,679 bytes (61.8 MB) | `0e99eaa78b6c9125729b91e007ae2a970eb659f5e7f7a47ac0f68d159c09fed5` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
+| macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | 130,850,203 bytes (124.8 MB) | `fdf06ba7815ac4ead6700ad8f724ca1eb61b8e56c7ce417241723aa94bf5e2ec` | ad-hoc signed (hardened runtime), no Developer ID, not notarized |
 | iPhone | none | none | none | runs only in the iOS simulator so far |
 
 Rebuilt on 20 December 2026 on Windows 11 from `main` at 884f092, which includes everything up to
