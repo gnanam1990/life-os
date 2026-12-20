@@ -237,6 +237,15 @@ describe('invoice files and voice questions', () => {
   });
 });
 
+describe('GET /v1/cases/{id} names the workspace route', () => {
+  it('so the Decide tab draft studio starts on it', async () => {
+    const core = await freshCore();
+    const caseId = await openCase(core);
+    const data = (await call(core, 'GET', `/v1/cases/${caseId}`)).data as { workspaceRoute: string | null };
+    expect(['local', 'states_only', 'text_with_preview', 'none']).toContain(data.workspaceRoute);
+  });
+});
+
 describe('POST /v1/drafts', () => {
   const body = { purpose: 'reply', route: 'text_with_preview', previewedText: 'Please confirm the repair date.', previewHash: 'a'.repeat(64) };
 
@@ -252,6 +261,30 @@ describe('POST /v1/drafts', () => {
     const core = await freshCore({ draftWriter: writer });
     expect((await call(core, 'POST', '/v1/drafts', body)).data).toEqual({ text: 'Draft text' });
     expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local' })).error?.code).toBe('MODEL_ROUTE_NONE');
+  });
+
+  // Video round, PRD US-13: the lifeos-draft call left the device with no Receipt row; the board
+  // call has written one since #66. Every draft call that reached an endpoint is now a row, under
+  // the case the studio sent, ok or failed; a refusal before any call writes none.
+  it('writes one Receipt row per draft call, under the case, ok or failed', async () => {
+    const endpoints = { hosted: { baseUrl: 'https://api.example.test/v1', model: 'gpt-x' }, local: { baseUrl: 'http://127.0.0.1:11434', model: 'lifeos-draft' } };
+    let answer: 'ok' | 'UNAVAILABLE' | 'NOT_SET_UP' = 'ok';
+    const writer: DraftWriter = {
+      draft: async () => (answer === 'ok' ? { ok: true, value: { text: 'Draft text' } } : { ok: false, error: answer }),
+      endpoints: () => endpoints,
+    };
+    const core = await freshCore({ draftWriter: writer });
+    const caseId = await openCase(core);
+    expect((await call(core, 'POST', '/v1/drafts', { ...body, route: 'local', caseId })).data).toEqual({ text: 'Draft text' });
+    answer = 'UNAVAILABLE';
+    await call(core, 'POST', '/v1/drafts', { ...body, caseId });
+    answer = 'NOT_SET_UP';
+    await call(core, 'POST', '/v1/drafts', { ...body, caseId });
+    const receipts = ((await call(core, 'GET', '/v1/receipts')).data as { caseId: string | null; purpose?: string; provider: string; endpoint: string; status: string; fieldsSent: string[] }[]).filter((r) => r.purpose === 'draft');
+    expect(receipts).toHaveLength(2);
+    const local = receipts.find((r) => r.provider === 'local_model');
+    expect(local).toMatchObject({ caseId, endpoint: 'http://127.0.0.1:11434/v1/chat/completions', status: 'ok', fieldsSent: ['previewed_text'] });
+    expect(receipts.find((r) => r.provider === 'hosted_model')).toMatchObject({ caseId, endpoint: 'https://api.example.test/v1/chat/completions', status: 'failed' });
   });
 
   it('GET /v1/drafts/endpoints names where drafts may go, and nothing without a writer', async () => {

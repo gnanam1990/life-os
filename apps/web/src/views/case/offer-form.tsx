@@ -1,15 +1,20 @@
 import { useId, useState, type FormEvent } from 'react';
 import { displayMoney } from '../../components/ui/amount.js';
+import { Masked, PrivateInput } from '../../components/ui/masked.js';
 import { apiPost } from '../../api.js';
 import { money, toMinor, type CaseTabProps } from './case-data.js';
 import { formText, useWrite } from './use-write.js';
 import { PrefillNote, prefillAmount, type PrefillProps } from './case-inputs.js';
 
+/** What an offer without a named store is stored as. */
+export const STORE_NOT_GIVEN = 'Not given';
+
 // A figure the owner found themselves: labelled owner-entered, ranked like
 // any other offer, and always available whether or not a lookup key exists.
 export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabProps & PrefillProps & { /** The Compare tab names its form so "Enter a figure" can focus it; a chat card leaves it unnamed. */ formId?: string }) {
   const { busy, error, setError, run } = useWrite(reload);
-  const [saved, setSaved] = useState<string | null>(null);
+  // The saved item and price, shown under the private display mask; ranked when it has a delivery figure.
+  const [saved, setSaved] = useState<{ title: string; price: ReturnType<typeof money>; ranked: boolean } | null>(null);
   const urlHelpId = useId();
   const deliveryHelpId = useId();
   const currency = data.case.currency;
@@ -23,7 +28,6 @@ export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabP
     const formEl = event.currentTarget;
     const form = new FormData(formEl);
     if (formText(form, 'title').length === 0) return setError('Add the item, then save.');
-    if (formText(form, 'seller').length === 0) return setError('Add the store or shop that gave this price, then save.');
     const price = toMinor(formText(form, 'price'));
     if (price === null) return setError('Enter the price as a number.');
     const url = formText(form, 'url');
@@ -39,7 +43,8 @@ export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabP
     // The link is optional: a shop's spoken quote has none (D-offer-url-optional).
     const body = {
       title: formText(form, 'title'),
-      seller: formText(form, 'seller'),
+      // The store is optional: a price heard in passing has none (D-offer-store-optional).
+      seller: formText(form, 'seller') || STORE_NOT_GIVEN,
       price: money(price, currency),
       condition: formText(form, 'condition'),
       ...(url.length > 0 ? { url } : {}),
@@ -49,7 +54,7 @@ export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabP
     void run(() => apiPost(transport, `/v1/cases/${data.case.id}/offers`, body)).then((ok) => {
       if (!ok) return;
       formEl.reset();
-      setSaved(`Saved: ${body.seller}, ${displayMoney(body.price)} (owner-entered). It is in Compare.`);
+      setSaved({ title: body.title, price: body.price, ranked: 'delivery' in body });
     });
   };
   return (
@@ -61,20 +66,20 @@ export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabP
         Item <input name="title" required defaultValue={item ?? undefined} />
       </label>
       <label>
-        Store <input name="seller" required />
+        Store (optional) <input name="seller" placeholder={STORE_NOT_GIVEN} />
       </label>
       <label>
-        Price ({currency}) <input name="price" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
+        Price ({currency}) <PrivateInput name="price" inputMode="decimal" required defaultValue={prefillAmount(fromMessage, currency)} />
       </label>
       <label>
-        Delivery ({currency}) <input name="delivery" inputMode="decimal" aria-describedby={deliveryHelpId} />
+        Delivery ({currency}, needed to rank) <PrivateInput name="delivery" inputMode="decimal" aria-describedby={deliveryHelpId} />
       </label>
       <small id={deliveryHelpId}>Enter 0 if delivery is free. Without a delivery figure this offer stays incomplete and is not ranked.</small>
       <label>
-        Installation ({currency}) <input name="installation" inputMode="decimal" />
+        Installation ({currency}) <PrivateInput name="installation" inputMode="decimal" />
       </label>
       <label>
-        Discount ({currency}) <input name="discount" inputMode="decimal" />
+        Discount ({currency}) <PrivateInput name="discount" inputMode="decimal" />
       </label>
       <label>
         Condition{' '}
@@ -89,7 +94,12 @@ export function OfferForm({ transport, data, reload, prefill, formId }: CaseTabP
       </label>
       <small id={urlHelpId}>The page where you saw this price, if there is one. Leave it empty for a quote a shop gave you in person or by phone.</small>
       <button type="submit" disabled={busy}>Save offer</button>
-      {saved !== null && error === null ? <p role="status">{saved}</p> : null}
+      {saved !== null && error === null ? (
+        <p role="status">
+          Saved: <Masked>{saved.title}</Masked>, <Masked>{displayMoney(saved.price)}</Masked> (owner-entered)
+          {saved.ranked ? '. It is in Compare.' : ', with no delivery figure. It is in Compare as incomplete and is not ranked until you add delivery (0 if free).'}
+        </p>
+      ) : null}
       {error !== null ? <p role="alert">{error}</p> : null}
     </form>
   );

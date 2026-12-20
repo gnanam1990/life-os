@@ -9,6 +9,7 @@ import { engineInputFromRecords } from './engine-input.js';
 import { captureEpisode, type EpisodeRouteDeps } from './routes/episodes.js';
 import { defaultWorkspaceFor } from './default-workspace.js';
 import { runScreenPipeline } from './screen/pipeline.js';
+import { mirrorOpinion } from './mirror.js';
 import { fail, ok, type CoreRequest, type ErrorCode, type VaultRepos } from './core-types.js';
 import type { CoreOptions, LifeOs } from './core.js';
 
@@ -99,10 +100,14 @@ export function caseRoutes({ ports, options, reposFor, nowIso, newId, moveCaseSt
       {
         case: found,
         workspaceName: workspace?.name ?? null,
+        // The draft studio starts on this route, as the thread's draft card does.
+        workspaceRoute: workspace?.modelRoute ?? null,
         offers,
         shops: [],
         scenarios,
-        opinions: [],
+        // The Mirror from the owner's own past decisions; Advisor and Challenger are computed
+        // in the page from the case inputs.
+        opinions: [await mirrorOpinion(repos, found, nowIso())],
         labels: [],
         envelope,
         quote,
