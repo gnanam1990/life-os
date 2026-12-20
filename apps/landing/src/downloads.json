@@ -14,8 +14,8 @@
       "asset": "life-os-0.1.0-macos-arm64.dmg",
       "requires": "macOS 12+ · Apple silicon",
       "signing": "Not code-signed or notarized yet.",
-      "bytes": null,
-      "sha256": null
+      "bytes": 128720603,
+      "sha256": "e4670bd287c2682c6db4840bc67b1908ff89ee56583bccdb37ea282fc18ae912"
     },
     "android": {
       "asset": "life-os-0.1.0-android.apk",

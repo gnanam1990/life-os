@@ -98,6 +98,14 @@ describe('Get Life OS', () => {
     expect(section.match(/class="lp-dl-meta">v\d+\.\d+\.\d+/g)?.length).toBe(built.length);
   });
 
+  it('tells Mac users in the signing answer how to open the app the first time', () => {
+    const faq = HTML.slice(HTML.indexOf('Is the installer signed?'));
+    const answer = faq.slice(faq.indexOf('<p>'), faq.indexOf('</p>'));
+    expect(answer).toContain('macOS says it cannot verify the app');
+    expect(answer).toContain('Open Anyway');
+    expect(answer).toContain('Privacy and Security');
+  });
+
   it('sends the web card to the run-from-source section', () => {
     expect(section).toMatch(/href="#source"[^>]*>[\s\S]*?Run in your browser/);
     expect(HTML).toContain('<details id="source"');
