@@ -12,9 +12,9 @@ All three were rebuilt from public `main` at 79796a4 on 20 December 2026, after 
 
 | Platform | Asset | Size | SHA-256 | Signing |
 | --- | --- | --- | --- | --- |
-| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,910,129 bytes (110.5 MB) | `86a4b3839df372063781917a45f1f674f9713c54ecd6fc1f69141db63061d13c` | not code-signed |
-| Android 8+ | `life-os-0.1.0-android.apk` | 64,833,679 bytes (61.8 MB) | `0e99eaa78b6c9125729b91e007ae2a970eb659f5e7f7a47ac0f68d159c09fed5` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
-| macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | 130,850,203 bytes (124.8 MB) | `fdf06ba7815ac4ead6700ad8f724ca1eb61b8e56c7ce417241723aa94bf5e2ec` | ad-hoc signed (hardened runtime), no Developer ID, not notarized |
+| Windows 10/11 x64 | `life-os-0.1.0-windows-x64-setup.exe` | 115,987,399 bytes (110.6 MB) | `62413215207b5fbfff99bcc2e0dfe86d4d4b60c4ae91934b25023e4af936d3b9` | not code-signed |
+| Android 8+ | `life-os-0.1.0-android.apk` | 64,837,775 bytes (61.8 MB) | `c65cd1358ed57b8cfcc2b6ca9b8aa74a1894ae822dedf1da59d2d14d159daf33` | signed with a local Android debug key (APK v2 + v3), not a Play upload key |
+| macOS 12+ Apple silicon | `life-os-0.1.0-macos-arm64.dmg` | 131,363,255 bytes (125.3 MB) | `e76f26114a2a1be05fc795b3801af0d3b342fa0ba8d7a8ba917918ca01cbb488` | ad-hoc signed (hardened runtime), no Developer ID, not notarized |
 | iPhone | none | none | none | runs only in the iOS simulator so far |
 
 Rebuilt on 20 December 2026 on Windows 11 from `main` at 884f092, which includes everything up to
@@ -24,6 +24,8 @@ replace them.
 The macOS `.dmg` was built on 20 December 2026 on an Apple silicon Mac (macOS 27.2.1) from `main` at
 dadbb7a, which includes everything up to #60. It replaces an earlier local build from older code that
 was never uploaded.
+
+All three were rebuilt on 21 December 2026 from public `main` at 9a437b0 (test report fixes, life-os#12): Windows and Android on Windows 11, macOS on the Apple silicon Mac. Windows: silent install to a temporary folder, launch with a temporary profile (home screen, market saved, workspace setup opens) and silent uninstall all pass. Android: `apksigner verify` passes; not run on a device. macOS: `hdiutil verify` VALID, `codesign --verify --deep --strict` passes, the app opens.
 
 ## How each was built
 
