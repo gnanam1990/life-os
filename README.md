@@ -9,12 +9,23 @@ Describe what happened in one sentence. Life OS opens a case, lays out live card
   <img src="apps/landing/src/shots/app-light-1600.webp" width="800" alt="The Life OS app. A conversation about a washing machine has opened a repair-or-replace case card with an Open board button." />
 </picture>
 
-**[Landing page](https://gnanam1990.github.io/life-os/)** · **[Download v0.1.0](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0)** · **[Demo video](https://github.com/gnanam1990/life-os/releases/download/demo-video/life-os-demo.mp4)** · **[Local models (models-v1)](https://github.com/gnanam1990/life-os/releases/tag/models-v1)**
+**[Landing page](https://gnanam1990.github.io/life-os/)** · **[Download v0.1.0](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0)** · **[Launch film](https://github.com/gnanam1990/life-os/releases/download/demo-video/life-os-launch-film.mp4)** · **[2-minute demo](https://github.com/gnanam1990/life-os/releases/download/demo-video/life-os-demo-2min.mp4)** · **[Local models (models-v1)](https://github.com/gnanam1990/life-os/releases/tag/models-v1)**
 
-Built for Burn the Chat (OpenUI Buildathon), Application track.
+Built for Burn the Chat (OpenUI Buildathon), Application track. For AI agents: [`llms.txt`](llms.txt) and [`AGENTS.md`](AGENTS.md).
+
+## Try it in 2 minutes
+
+1. **Install.** Download the Windows, macOS or Android file from the [v0.1.0 release](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0) and install it ([unsigned-build notes](#download-and-install)).
+2. **Pick a model (optional).** Start [Ollama](https://ollama.com/download) and use the setup card to fetch the three local models, or save a hosted key in Connections. With neither, everything that needs a model says "not set up" and the rest still works.
+3. **Set up.** Enter your market and currency, then create a workspace.
+4. **Type one sentence.** For example: "Our washing machine stopped draining. The repair shop quoted ₹6,500 to replace the drain pump. A new front-loader costs ₹32,000. My budget this month is ₹40,000."
+5. **Decide.** Open the board, read the three opinions, save your choice on the sealed Decide card, then open the Receipt to see every call that left the device.
+
+From source instead: `corepack enable`, `DO_NOT_TRACK=1 pnpm install --frozen-lockfile`, `pnpm dev`, then open localhost:5173 ([details](#build-from-source)).
 
 ## Contents
 
+- [Try it in 2 minutes](#try-it-in-2-minutes)
 - [How it works](#how-it-works)
 - [Features](#features)
 - [How OpenUI does real work](#how-openui-does-real-work)
@@ -153,7 +164,7 @@ Full record: [`tools/local-model/task/RESULTS.md`](tools/local-model/task/RESULT
   - Screen: 6,000 case descriptions shaped like the ones `screen-pipeline.ts` builds; every target program passes `validateProgram`, and some rows are retry turns.
   - Drafts: 4,500 source texts (replies, reminders, notices). A larger teacher model wrote the drafts; a draft was kept only if it passed `checkDraft` and a judge model (Qwen3.5-27B) accepted it.
 - **Held-out evaluation.** Reader: 2,156 test messages from never-trained templates (1,214 of them reach the model because the code rules cannot read them) plus 95 hand-written messages in Indian English, Tanglish and indirect phrasing that no generator produced. Screen: 300 test cases, counted only if the app's `validateProgram` accepts the program. Drafts: 200 test sources scored with `checkDraft`.
-- **Where it ran.** On rented [Daytona](https://www.daytona.io/) GPU sandboxes (`tools/local-model/task/daytona/dt.py`): H100 for training and evaluation, RTX 4090 for the Ollama speed tests. All sandboxes were deleted afterwards. Recorded cost: about $70. Nothing ran on the owner's own GPU.
+- **Where it ran.** On rented [Daytona](https://www.daytona.io/) GPU sandboxes (`tools/local-model/task/daytona/dt.py`): H100 for training and evaluation, RTX 4090 for the Ollama speed tests. All sandboxes were deleted afterwards. Nothing ran on the owner's own GPU.
 - **Merge and quantize.** `remote/export.sh` converts the base to a 16-bit GGUF with llama.cpp, converts each adapter, merges it into the base with `llama-export-lora`, and quantizes once to Q4_K_M (2.78 GB per agent). Ollama 0.40 no longer loads LoRA adapters, so each agent is a merged model of its own. Each takes about 3.5 GB of VRAM loaded, so all three fit in 12 GB.
 
 ### Results
@@ -213,7 +224,7 @@ On launch the desktop app asks Ollama for its model list (`GET 127.0.0.1:11434/a
 
 ## Download and install
 
-Every file, with `SHA256SUMS`, is on the [v0.1.0 release page](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0). The installers are being rebuilt, so check your download against `SHA256SUMS` on the release rather than a value copied from elsewhere.
+Every file, with `SHA256SUMS`, is on the [v0.1.0 release page](https://github.com/gnanam1990/life-os/releases/tag/v0.1.0). All three installers were rebuilt on 21 December 2026 from `main` at 9a437b0; check your download against `SHA256SUMS` on the release.
 
 | Platform | File                                  | Needs                     | Signing                                              |
 | -------- | ------------------------------------- | ------------------------- | ---------------------------------------------------- |
